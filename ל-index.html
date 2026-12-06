@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>חידון חנוכה למשפחת גוטמן - משפחה שכזאת & אלה האחים שלי!</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.5/mqtt.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --bg-card: #1e293b;
+    --gold: #f59e0b;
+    --gold-light: #fcd34d;
+    --blue-accent: #38bdf8;
+    --green: #10b981;
+    --red: #ef4444;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Rubik', sans-serif; }
+  body {
+    background: radial-gradient(circle at top, #1e3a8a 0%, var(--bg-dark) 65%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 880px;
+    background: rgba(30, 41, 59, 0.94);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    backdrop-filter: blur(10px);
+  }
+  header {
+    text-align: center;
+    margin-bottom: 25px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 20px;
+  }
+  .menorah { font-size: 2.5rem; margin-bottom: 8px; display: block; }
+  h1 {
+    font-size: 1.95rem;
+    font-weight: 900;
+    background: linear-gradient(to left, var(--gold-light), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--text-muted); font-size: 1rem; margin-top: 5px; }
+  .btn {
+    background: linear-gradient(135deg, var(--gold), #d97706);
+    color: #0f172a;
+    border: none;
+    padding: 13px 22px;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.1);
+    color: var(--text-main);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.18); box-shadow: none; }
+  .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+  .btn-blue { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #0f172a; }
+  
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+  @media (max-width: 650px) { .mode-grid { grid-template-columns: 1fr; } }
+  .mode-card {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px;
+    padding: 22px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .mode-card h3 { color: var(--gold-light); font-size: 1.25rem; }
+  .mode-card p { color: var(--text-muted); font-size: 0.93rem; line-height: 1.5; }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(15, 23, 42, 0.9);
+    color: white;
+    font-size: 1rem;
+    text-align: center;
+  }
+  input[type="text"]:focus { outline: none; border-color: var(--gold); }
+  .hidden { display: none !important; }
+  
+  .room-badge {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px dashed var(--gold);
+    padding: 12px 20px;
+    border-radius: 14px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .room-code {
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--gold-light);
+    display: block;
+    margin: 5px 0;
+  }
+  .players-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 15px 0;
+  }
+  .player-chip {
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    padding: 8px 16px;
+    border-radius: 99px;
+    font-weight: 500;
+  }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+  .category-pill {
+    background: rgba(245, 158, 11, 0.2);
+    color: var(--gold-light);
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .question-text {
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 24px;
+    color: #fff;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 600px) { .options-grid { grid-template-columns: 1fr; } }
+  .option-btn {
+    background: rgba(15, 23, 42, 0.8);
+    border: 2px solid rgba(255,255,255,0.12);
+    color: white;
+    padding: 15px 18px;
+    border-radius: 16px;
+    font-size: 1.02rem;
+    font-weight: 500;
+    text-align: right;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--gold);
+    background: rgba(245, 158, 11, 0.12);
+  }
+  .option-btn.selected {
+    border-color: var(--blue-accent);
+    background: rgba(56, 189, 248, 0.2);
+  }
+  .option-btn.correct {
+    border-color: var(--green) !important;
+    background: rgba(16, 185, 129, 0.25) !important;
+  }
+  .option-btn.wrong {
+    border-color: var(--red) !important;
+    background: rgba(239, 68, 68, 0.2) !important;
+    opacity: 0.7;
+  }
+  .opt-letter {
+    background: rgba(255,255,255,0.1);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .fun-fact-box {
+    margin-top: 20px;
+    padding: 16px 20px;
+    background: rgba(16, 185, 129, 0.12);
+    border-right: 4px solid var(--green);
+    border-radius: 12px;
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+  .host-controls {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .scoreboard {
+    margin-top: 20px;
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 1.05rem;
+  }
+  .score-row:last-child { border-bottom: none; }
+  .score-row.top1 { color: var(--gold-light); font-weight: 700; font-size: 1.15rem; }
+  .status-bar {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--blue-accent);
+    margin-top: 10px;
+  }
+  .demo-card {
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .demo-opt {
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-top: 6px;
+    background: rgba(255,255,255,0.04);
+    font-size: 0.95rem;
+  }
+  .demo-opt.is-ans {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid var(--green);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <span class="menorah">🕎✨🍩</span>
+    <h1>חידון חנוכה: משפחת גוטמן לדורותיה!</h1>
+    <p class="subtitle">30 שאלות משולבות מתוך "משפחה שכזאת..." ו"אלה האחים שלי.."</p>
+  </header>
+
+  <!-- מסך פתיחה -->
+  <div id="screen-home">
+    <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-bottom:20px;">
+      <button class="btn btn-green" onclick="openDemoReview()">👀 מצב דמו: צפייה בכל 30 השאלות והתשובות</button>
+      <button class="btn btn-secondary" onclick="startSolo()">🎮 דמו אינטראקטיבי (שאלה-אחר-שאלה)</button>
+    </div>
+
+    <div class="mode-grid">
+      <div class="mode-card">
+        <div>
+          <h3>🎙️ פתיחת חדר כמנחה</h3>
+          <p>למנהלת המשחק (ליאת!): פתחי חדר משחק חי, שתפי את הקוד עם כולם ושלטי במעבר בין השאלות ובחשיפת התשובות.</p>
+        </div>
+        <button class="btn" onclick="startHost()">פתחי חדר משחק חדש</button>
+      </div>
+
+      <div class="mode-card">
+        <div>
+          <h3>📱 הצטרפות כשחקן/ית</h3>
+          <p>הכניסו את השם שלכם ואת קוד החדר שקיבלתם מהמנחה כדי לענות מהנייד בזמן אמת.</p>
+        </div>
+        <input type="text" id="player-name" placeholder="השם שלך (למשל: אבא / דבור / ישי)" maxlength="20">
+        <input type="text" id="join-code" placeholder="קוד חדר (4 ספרות)" maxlength="6">
+        <button class="btn btn-blue" onclick="joinRoom()">הצטרפות למשחק</button>
+      </div>
+    </div>
+    <p id="home-status" class="status-bar"></p>
+  </div>
+
+  <!-- מסך סקירת דמו -->
+  <div id="screen-demo" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
+      <h3 style="color:var(--gold-light);">📋 כל 30 השאלות, המסיחים ונתוני החשיפה</h3>
+      <button class="btn btn-secondary" onclick="showScreen('screen-home')">🔙 חזרה למסך הראשי</button>
+    </div>
+    <div id="demo-list"></div>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="btn btn-secondary" onclick="showScreen('screen-home')">🔙 חזרה למסך הראשי</button>
+    </div>
+  </div>
+
+  <!-- לובי המתנה -->
+  <div id="screen-lobby" class="hidden">
+    <div class="room-badge">
+      <span>קוד החדר להצטרפות מהניידים:</span>
+      <span class="room-code" id="display-room-code">----</span>
+      <span style="font-size:0.85rem; color:var(--text-muted);">כולם נכנסים לאותו קישור, בוחרים "הצטרפות כשחקן" ומקלידים את הקוד</span>
+    </div>
+    <h3 style="text-align:center; margin-bottom:10px;">משתתפים מחוברים (<span id="player-count">0</span>):</h3>
+    <div class="players-list" id="lobby-players"></div>
+    <div style="text-align:center; margin-top:25px;" id="host-start-wrap">
+      <button class="btn btn-green" onclick="hostStartGame()">🚀 התחילו בחידון!</button>
+    </div>
+    <p id="player-wait-msg" class="status-bar hidden">ממתינים שהמנחה תתחיל את המשחק...</p>
+  </div>
+
+  <!-- מסך שאלה -->
+  <div id="screen-game" class="hidden">
+    <div class="q-header">
+      <span id="q-progress">שאלה 1 מתוך 30</span>
+      <span id="q-timer" style="color:var(--gold-light); font-weight:700;">⏱️ 0.0 שנ'</span>
+      <span class="category-pill" id="q-category">קטגוריה</span>
+    </div>
+    <div class="question-text" id="q-text">טוען שאלה...</div>
+    <div class="options-grid" id="options-container"></div>
+
+    <div id="fun-fact" class="fun-fact-box hidden"></div>
+
+    <div id="answer-status" class="status-bar"></div>
+
+    <!-- פקדי מנחה -->
+    <div id="host-controls" class="host-controls hidden">
+      <button class="btn btn-secondary" onclick="prevQuestion()">⏮️ הקודמת</button>
+      <button class="btn btn-green" id="btn-reveal" onclick="revealAnswer()">👁️ חשוף תשובה נכונה</button>
+      <button class="btn" id="btn-next" onclick="nextQuestion()">השאלה הבאה ⏭️</button>
+    </div>
+
+    <!-- טבלת ניקוד חיה -->
+    <div id="live-scoreboard" class="scoreboard hidden">
+      <h4 style="margin-bottom:10px; color:var(--gold-light);">🏆 טבלת ניקוד עדכנית:</h4>
+      <div id="scoreboard-rows"></div>
+    </div>
+  </div>
+
+  <!-- מסך סיום -->
+  <div id="screen-end" class="hidden" style="text-align:center;">
+    <h2 style="font-size:2rem; color:var(--gold-light); margin-bottom:10px;">🎉 חג אורים שמח למשפחת גוטמן! 🎉</h2>
+    <p style="color:var(--text-muted); margin-bottom:20px;">החידון הסתיים! הנה הדירוג הסופי של המשפחה:</p>
+    <div class="scoreboard" id="final-scoreboard"></div>
+    <button class="btn" style="margin-top:25px;" onclick="location.reload()">🔄 משחק חדש</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    cat: "📊 סטטיסטיקה: משפחה שכזאת",
+    q: "מי שולח/ת הכי הרבה הודעות בקבוצת 'משפחה שכזאת...'?",
+    options: ["דבור", "שלומי גוטמן", "אמא (דניאלה)", "חיליק"],
+    ans: 2,
+    fact: "אמא (סבתא דניאלה) מובילה בפער ענק עם 708 הודעות מתוך 2,773 הודעות! אחריה דבור (297), שלומי (219), חיליק (192), רונית (151) ואבא (132)."
+  },
+  {
+    cat: "🎂 פדיחות יום הולדת",
+    q: "בינואר 2025 אמא כתבה ברכת יום הולדת חמה לישי והתנצלה ששכחה. מה התברר מיד?",
+    options: [
+      "שהיום הולדת שלו ביולי, והיא רשמה בטעות בלוח 'ישי ביט טבת' בגלל סיום מסכת",
+      "שהיום הולדת שלו באוגוסט, והיא התבלבלה בינו לבין איתי",
+      "שהיום הולדת שלו במרץ, והיא הסתכלה בטעות בלוח של שנה שעברה",
+      "שהיום הולדת שלו בדצמבר, והיא חשבה שמציינים את התאריך הלועזי"
+    ],
+    ans: 0,
+    fact: "ישי עצמו שאל מבולבל: 'למי יש יום הולדת?😂 לא הבנתי', ועמישי הכריז: 'בוזבזה הקצאת המזל טוב — תשמור את ההודעות'."
+  },
+  {
+    cat: "😂 שגיאות הקלדה אגדיות",
+    q: "לקראת השבת המשפחתית בנובמבר 2026 בקבוצת האחים, חיליק שאל מה להביא ושלומי ענה: 'רק עוגב'. איך חיליק הגיב?",
+    options: [
+      "'תשאל את רונית איזה סוג'",
+      "'עוגב של כנסייה?'",
+      "'כבר קניתי שלוש כאלה'",
+      "'איזה מילוי להביא?'"
+    ],
+    ans: 1,
+    fact: "חיליק שאל 'עוגב של כנסייה?', ואפרת מיד חידדה: 'זה במשפחה השניה'!"
+  },
+  {
+    cat: "👗 מציאות בבית בראשון",
+    q: "באפריל 2025 אמא העלתה תמונה של חצאית טריקו שנמצאה בבית וכתבה הערה משעשעת. מה היא כתבה?",
+    options: [
+      "'נראה לי שזה של שלומי מהביקור הקודם'",
+      "'מי שלא יאסוף עד שבת ישלם קנס'",
+      "'מידה 0 (כך שזה לא שלי...🤣)'",
+      "'מתאים בול לעמישי לטיול הבא'"
+    ],
+    ans: 2,
+    fact: "המחלקה לאבידות ומציאות של אמא תיעדה עשרות חפצים: מעילים בחדר של דבורה, בוקסרים, מפתח סגול, עגיל קטן וכפכפי הוויאנס!"
+  },
+  {
+    cat: "📊 סטטיסטיקה: ברכות",
+    q: "מי מחזיק/ה במקום השני באיחולי 'מזל טוב' בקבוצת 'משפחה שכזאת...' (מיד אחרי אמא)?",
+    options: ["דבור", "רונית", "שלומי גוטמן", "תמר שבטל"],
+    ans: 2,
+    fact: "אמא ראשונה עם 91 איחולי 'מזל טוב', שלומי שני עם 82 איחולים, דבור צמודה אליו במקום השלישי עם 81, ואחריהם תמר שבטל עם 68!"
+  },
+  {
+    cat: "🧸 הדובי של רוני",
+    q: "כשרוני קיבלה דובי ענק כרכזת בעזר מציון, מה חיליק התלונן בקבוצת המשפחה?",
+    options: [
+      "'אין לנו מקום באוטו להחזיר אותו'",
+      "'הוא תופס את כל הסלון של שיר'",
+      "'צריך לקנות לו כרטיס נפרד לאוטובוס'",
+      "'בגודל שלו אני כבר צריך לשלם עליו ארנונה'"
+    ],
+    ans: 3,
+    fact: "ודבור מיד הוסיפה: 'הוא צריך לשלם שכר דירה😂'."
+  },
+  {
+    cat: "💎 נס בגינה",
+    q: "ביוני 2025 אמא העלתה תמונה וכתבה: 'תראו מה גדל לנו בגינה!'. מה נמצא בערוגה?",
+    options: [
+      "טבעת עם 4 יהלומים שהלכה לה לאיבוד",
+      "המפתחות של הבית בלבונטין שאבדו בחורף",
+      "עגיל זהב קטן שנפל בביקור של הנכדים",
+      "שעון שבת ישן שהתחבא מתחת לשיחים"
+    ],
+    ans: 0,
+    fact: "ליאת של חיליק סיכמה: 'מזל שמשה עובד בגינה', ושיר כתבה: 'מזל שלא הזמנת שוטר לבית!'."
+  },
+  {
+    cat: "🚢 פחד מחופשות",
+    q: "כששלומי שלח תמונות מקרוז ואבא ביקש לבדוק הפלגה לכל המשפחה, איזו אזהרה שיגרה אפרת בקבוצת האחים?",
+    options: [
+      "'אין שם שום סיכוי למצוא אוכל כשר לכל הילדים'",
+      "'לפני שנמצא את עצמנו רוקדים אגדודום בבריכה תודיע שזה רעיון גרוע!'",
+      "'אני סובלת ממחלת ים קשה ואני לא עולה על שום אונייה'",
+      "'זה יעלה הרבה יותר יקר מכל הצימרים שלקחנו אי פעם'"
+    ],
+    ans: 1,
+    fact: "אפרת עצרה את היוזמה מיד כדי להציל את כל 110 בני המשפחה מריקוד אגדודום בבריכה."
+  },
+  {
+    cat: "✈️ מחנות קיץ",
+    q: "כשאמא ביקשה באפריל 2025: 'בבקשה תרשמו לי בהקדם תאריכים של המחנות של כל ילד', מה שלומי ענה?",
+    options: [
+      "'מחנה אימונים בגרמניה כל החודש'",
+      "'בני עקיבא עד סוף אוגוסט'",
+      "'אושוויץ שבוע הבא'",
+      "'אנחנו במחנה פליטים בלשם'"
+    ],
+    ans: 2,
+    fact: "ובנימין מיד נזף בו: 'ביקשו לא כללי — את מי אתה לוקח ובאיזה ימים'."
+  },
+  {
+    cat: "📊 סטטיסטיקה: קבוצת האחים",
+    q: "מי שיאן/ית ההודעות בקבוצת האחים ('אלה האחים שלי..אלה האחים!')?",
+    options: ["רונית", "חיליק", "דבור", "שלומי גוטמן"],
+    ans: 3,
+    fact: "שלומי מוביל בקבוצת האחים עם 477 הודעות (מתוך 1,750), ואחריו רונית (410), חיליק (379), דבור (310) ואפרת (174)."
+  },
+  {
+    cat: "💇‍♂️ תסרוקות בברוכין",
+    q: "כשישי ביקש 'סיכת הפלא' בקבוצה כי נשברה לו הסיכה, מה בנימין ענה?",
+    options: [
+      "'מוזמן לגבעת הרואה.. בברוכין יש רק קרחות'",
+      "'תשאל את עמישי יש לו אוסף שלם בבית'",
+      "'תדביק עם סלוטייפ עד מוצאי שבת'",
+      "'שים כובע טמבל אף אחד לא ישים לב'"
+    ],
+    ans: 0,
+    fact: "דבור מיד הגנה על כבוד הבית: 'הלו הלו, לביא וזיו עם שיער שופע — והצעתי לו כיפה, אבל הם גדולות לו מדי, בינייש אעלק😜'."
+  },
+  {
+    cat: "🚗 שיעור נהיגה ראשון",
+    q: "כשעומר קיבל רישיון נהיגה בפברואר 2025, איזו אזהרה פרסמה דבור בקבוצה?",
+    options: [
+      "'אל תתקרב לרחוב שלנו בלי ביטוח מקיף'",
+      "'תעדכן שאתה עולה לכביש, כדי שנרד...'",
+      "'תעשה סיבוב ראשון רק בשעות הלילה'",
+      "'קודם תסיע את מטר לגן ונראה איך אתה'"
+    ],
+    ans: 1,
+    fact: "ועומר עצמו הוסיף: 'רדו מהמדרכות', בעוד ליאת של שלומי הבטיחה לו 'סוזוקי ירוקה יד ראשונה מסבתא מגניבה🚙'."
+  },
+  {
+    cat: "🌍 פיקוד העורף בחו"ל",
+    q: "במרץ 2025, כשאמא ואבא התארחו אצל שלומי בגרמניה, הם התעוררו ב-6:30 בבוקר מאזעקה בטלפון! למה אמא נבהלה?",
+    options: [
+      "השכנים הפעילו בטעות צופר אזעקה בבניין",
+      "שלומי כיוון שעון מעורר עם צליל של צבע אדום",
+      "הופיע לה 'ברוכין' בפיקוד העורף והיא חשבה שיש מלחמה בגרמניה",
+      "הטלוויזיה בסלון נדלקה לבד על שידורי חדשות"
+    ],
+    ans: 2,
+    fact: "עמישי מיד הרגיע: 'אין כמו בבית. נ.ב לברוכין לא היתה אזעקה😈'."
+  },
+  {
+    cat: "📊 סטטיסטיקה: צלמים משפחתיים",
+    q: "מי שולח/ת הכי הרבה תמונות וסרטונים בקבוצת 'משפחה שכזאת...'?",
+    options: ["אורי שב-טל", "חיליק", "דבור", "אמא (דניאלה)"],
+    ans: 3,
+    fact: "אמא מובילה בענק עם 374 קבצי מדיה (כולל 32 תמונות ברצף של רוני מהצימרים!), ואחריה אורי שב-טל (40), חיליק (39) ודבור (32)."
+  },
+  {
+    cat: "🇮🇳 הרפתקאות בהודו",
+    q: "בטיול של אמא ואבא להודו בפברואר 2026, איזו הצעת לבוש העלה שלומי לשבת המשפחתית?",
+    options: [
+      "'תקני לכולם אותו שרוואל, יהיה לשבת המשפחה'",
+      "'תביאי סארי תואם לכל הכלות והנכדות'",
+      "'תקני לחיליק טורבן צבעוני לתפילה'",
+      "'תביאי לכולם סנדלי עור הודיים לשבת'"
+    ],
+    ans: 0,
+    fact: "אמא ענתה לו: 'רק לך יש רעיונות כאלה ועוד ללכת עם זה בהר ברכה!!!'."
+  },
+  {
+    cat: "📱 מתקפת סייבר",
+    q: "בפברואר 2026 הטלפון של אמא השתגע והשמיע צלילים באנגלית שיש לה וירוס כל שתי דקות. מה אפרת אבחנה?",
+    options: [
+      "'זה סתם עדכון גרסה אוטומטי'",
+      "'האיראנים השתלטו לך...'",
+      "'תכניסי את הטלפון לקערת אורז'",
+      "'בנימין שלח לך קישור להגרלה'"
+    ],
+    ans: 1,
+    fact: "ואמא ענתה בתמימות: 'אולי הפלאפון מזדהה (עם האזעקות)'!"
+  },
+  {
+    cat: "🎰 הסינית של עזר מציון",
+    q: "איזה איום קבוע דבור משגרת למשפחה בכל שנה כשמתחילה המכירה הסינית של עזר מציון?",
+    options: [
+      "'מי שלא תורם השנה לא מקבל פיתות בשבת'",
+      "'אני לוקחת עמלה של דובי ענק מכל אחד'",
+      "'דיר באלק אם מישהו תורם לשם ולא דרך הלינק שלי...'",
+      "'אמא תזכה בטיסה לאירופה רק אם תירשמו דרכי'"
+    ],
+    ans: 2,
+    fact: "ודבור הוסיפה: 'שיניתי גישה מהתחנפויות לאיומים😜 — אני מקבלת גם אסימונים'."
+  },
+  {
+    cat: "🍲 קולינריה משפחתית",
+    q: "לקראת ארוחת הבוקר באוגוסט 2026, שלומי הכריז שיביא 'לזניה בסיר'. מי שאלה מיד 'מה זה לזניה בסיר?'",
+    options: ["רונית", "אפרת", "אמא", "דבור"],
+    ans: 3,
+    fact: "שלומי שלח סרטון הדרכה מפייסבוק, ודבור אישרה: 'מדליק'."
+  },
+  {
+    cat: "🚗 ניסים ונפלאות",
+    q: "איזה תעלול אקרובטי ביצע זיו (הבן של דבור) באפריל 2026 שיצא ממנו בנס ללא שריטה?",
+    options: [
+      "עמד על הבאגז' של הרכב, החליק ונפל לתוך השמשה האחורית",
+      "טיפס על הגג של המחסן וקפץ ישר לתוך הבריכה",
+      "נעל את עצמו בתוך הממ"ד והזעיק את כל השכונה",
+      "ניסה לרכוב על אופניים במדרגות של הבית"
+    ],
+    ans: 0,
+    fact: "דבור שמעה בום וראתה אותו בתוך כל הזכוכיות — ושלומי סיכם: 'לכל אחד יש ילד נחת וילד תח....'."
+  },
+  {
+    cat: "📊 סטטיסטיקה: מחיקות",
+    q: "מי שיאן/ית מחיקת ההודעות ('ההודעה הזו נמחקה') בקבוצת 'משפחה שכזאת...'?",
+    options: ["רונית", "אמא (דניאלה)", "דבור", "שלומי גוטמן"],
+    ans: 1,
+    fact: "אמא מובילה עם 14 הודעות מחוקות בקבוצה המשפחתית (אחריה רונית עם 4 ודבור עם 2), בעוד שבקבוצת האחים רונית מובילה עם 5 מחיקות!"
+  },
+  {
+    cat: "🍰 אתגר השווארמה",
+    q: "בינואר 2026, כשדבור הלכה לבקר את רוני בשירות הלאומי ופינקה אותה בשוקובו, מה רוני דרשה משלומי בתגובה?",
+    options: [
+      "'שלומי תביא לי גם דובי ענק כמו בעזר מציון'",
+      "'שלומי תזמין לנו מגש פירות מברוכין'",
+      "'שלומי תבוא אתה פעם אחת לפנק בשווארמה😉'",
+      "'שלומי תשלח לי חבילת שוקולדים מגרמניה'"
+    ],
+    ans: 2,
+    fact: "שלומי קיבל את האתגר מיד וענה: 'יאללה, אתגר השווארמה עלי', וליאת גוטמן הוסיפה: 'אלופה ממש!! יותר טובה מאמא שלה🤭'."
+  },
+  {
+    cat: "🐗 הרפתקאות בדרכים",
+    q: "מי או מה פגש את הרכב של אמא ואבא ליד בית אריה ביולי 2025?",
+    options: ["עדר כבשים שחצה את הכביש", "אוטובוס תיירים שסטה מהנתיב", "ניידת משטרה במחסום פתע", "חזיר בר"],
+    ans: 3,
+    fact: "רונית עדכנה ש'חזיר בר נחמד או פחות פגש את הרכב שלהם' — ושיר הזכירה שגם בדרך לרנתיס יש חזירי בר."
+  },
+  {
+    cat: "🏠 נדל"ן בתקציב",
+    q: "כשחיליק שאל מה אורי (הבת של דבור) רוצה מתנה ללידה ודבור ענתה 'דירה, אפשרי?', מה חיליק הציע?",
+    options: [
+      "'ב-1,000 ש"ח אפשר אולי בג'באליה'",
+      "'נשים לה אוהל מחומם במכתש רמון'",
+      "'יש קרוואן פנוי מאחורי בית הספר בלשם'",
+      "'נקנה לה את כל הרחובות במונופול'"
+    ],
+    ans: 0,
+    fact: "חיליק חישב מיד שבתקציב של 1,000 ש"ח מכל האחים, ג'באליה היא האופציה הריאלית."
+  },
+  {
+    cat: "🇧🇷 זיכרונות מריו",
+    q: "כשבניה נסע ביולי 2026 לבקר בבית הישן של המשפחה בריו דה ז'ניירו וצילם כניסה שכולה שיש, מה דבור שאלה?",
+    options: [
+      "'כמה עולה לקנות שם דירה היום?'",
+      "'כל זה בשביל החייל האלמוני?!'",
+      "'אפשר לעשות שם את השבת המשפחתית?'",
+      "'יש שם גם בריכה על הגג?'"
+    ],
+    ans: 1,
+    fact: "ואמא הסכימה: 'גם אני חשבתי כך!!!! הורי ויתרו על הרבה...'."
+  },
+  {
+    cat: "📊 סטטיסטיקה: אורך הודעות",
+    q: "בקבוצת האחים, מי כותב/ת את ההודעות הכי ארוכות ומפורטות בממוצע?",
+    options: ["חיליק", "שלומי גוטמן", "אפרת", "רונית"],
+    ans: 2,
+    fact: "אפרת כותבת פחות הודעות (174), אבל כל הודעה שלה מושקעת ומנומקת בממוצע של 60.5 תווים להודעה (לעומת חיליק 46.3, שלומי 42.4, רונית 33.9 ודבור 32.9)."
+  },
+  {
+    cat: "🎖️ גיוס וסיירת",
+    q: "כשישי התגייס במרץ 2026 (אחרי דחייה של שבוע), איזו תגלית מרעישה שיתפה דבור?",
+    options: [
+      "'שחיליק הצליח להתאפק ולא לבכות בבקו"ם'",
+      "'שישי התעורר לבד לפני תשע בבוקר'",
+      "'שמחלקים שווארמה חמה בשרשרת החיול'",
+      "'שיש דבר כזה סיירת חרוב.... וזה לא רק המצאה בשיר...'"
+    ],
+    ans: 3,
+    fact: "ושלומי איחל לישי: 'גיוס מוצלח, רק עוד 1,905 ימים לשחרור... בהצלחה🫡'."
+  },
+  {
+    cat: "🏊 אבוב שכיבה בכנרת",
+    q: "בנופש המשפחתי בוילה דובדבן ביולי 2026, מי חיכה לילדים שהיו באבוב שכיבה ליד גולדה?",
+    options: ["ליאת של שלומי", "סבא משה", "עמישי", "בנימין"],
+    ans: 0,
+    fact: "חיליק הודיע בקבוצה: 'לכל מי שהיה באבוב שכיבה, ליאת של שלומי מחכה לכם במקום שהורדתי אתכם' — וארגן הקפצות ל-14 איש!"
+  },
+  {
+    cat: "🕯️ מסורת משפחתית",
+    q: "איזו 'מסורת' קבועה דבור, שלומי וחיליק מתאמים ביניהם בכל פעם שהולכים לנחם בשבעה?",
+    options: [
+      "להביא עוגת שמרים חמה למשפחה",
+      "לצאת לאכול במסעדה מיד אחרי השבעה",
+      "להגיע ראשונים לפני פתיחת הדלתות",
+      "לנסוע כולם יחד ברכב אחד גדול"
+    ],
+    ans: 1,
+    fact: "שלומי קבע: 'אם שבעה, קובעים ערב ויוצאים אחרי? חייבים מסורות' — וחיליק שמר על הגחלת במוזס עם אמא ואבא!"
+  },
+  {
+    cat: "🍨 סודות החומוס והמתוקים",
+    q: "כשחיפשנו מקום לארוחת בוקר בראש העין בינואר 2025, דבור אמרה שקינוחי הבית ב'בית הפנקייק' בול בשביל חיליק. מה חיליק טען להגנתו?",
+    options: [
+      "'אני שומר על דיאטה קפדנית כבר חודש'",
+      "'זו סתם עלילה, אני בכלל לא אוכל מתוק'",
+      "'אני מעדיף להזמין שם רק סלט ירקות'",
+      "'תשמרו לי מראש שתי מנות של פנקייק'"
+    ],
+    ans: 1,
+    fact: "דבור מיד חשפה אותו: 'בכלל לא. והכי לא מתוק ומלוח יחד, ולא משנה הסדר', וחיליק הודה: 'לגמרי'!"
+  },
+  {
+    cat: "🏕️ התוכנית הבאה",
+    q: "לאיזו הרפתקה במכתש רמון הזמין חיליק את האחים בהודעה האחרונה בנובמבר 2026?",
+    options: [
+      "סנפלינג במצפה רמון ופיקניק לילי",
+      "טיול ג'יפים במדבר ולינה במלון",
+      "מרתון מדברי וסיור בכרמים",
+      "לינה באוהל מחומם בחניון בארות וביקור בחוות האלפקות"
+    ],
+    ans: 3,
+    fact: "חיליק סגר אוהל מחומם בחניון בארות וחוות האלפקות — ושלומי כבר הבטיח שאם לא יטוס, הוא בפנים!"
+  }
+];
+
+let client = null;
+let isHost = false;
+let isSolo = false;
+let roomCode = '';
+let myName = '';
+let topicPrefix = '';
+
+let currentQ = 0;
+let revealed = false;
+let scores = {};
+let roundPoints = {}; // { name: pointsEarnedThisRound }
+let playerAnswers = {}; // { name: { option, timeSec } }
+let questionStartTime = Date.now();
+let timerInterval = null;
+let mySelectedOption = null;
+
+// שרתי MQTT ציבוריים על גבי WebSockets (פורט 8084/8884 מאובטח)
+const BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt'
+];
+
+function showScreen(id) {
+  ['screen-home', 'screen-demo', 'screen-lobby', 'screen-game', 'screen-end'].forEach(s => {
+    document.getElementById(s).classList.add('hidden');
+  });
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function openDemoReview() {
+  const letters = ['א', 'ב', 'ג', 'ד'];
+  const listEl = document.getElementById('demo-list');
+  listEl.innerHTML = QUESTIONS.map((qObj, idx) => `
+    <div class="demo-card">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem; color:var(--text-muted);">
+        <span>שאלה ${idx + 1} מתוך ${QUESTIONS.length}</span>
+        <span class="category-pill">${escapeHtml(qObj.cat)}</span>
+      </div>
+      <div style="font-weight:700; font-size:1.1rem; margin-bottom:10px;">${escapeHtml(qObj.q)}</div>
+      ${qObj.options.map((opt, oIdx) => `
+        <div class="demo-opt ${oIdx === qObj.ans ? 'is-ans' : ''}">
+          ${oIdx === qObj.ans ? '✅ ' : ''}${letters[oIdx]}. ${escapeHtml(opt)}
+        </div>
+      `).join('')}
+      <div class="fun-fact-box" style="margin-top:12px; font-size:0.9rem;">
+        <strong>💡 הידעתם?</strong> ${escapeHtml(qObj.fact)}
+      </div>
+    </div>
+  `).join('');
+  showScreen('screen-demo');
+}
+
+function startQuestionTimer() {
+  questionStartTime = Date.now();
+  if (timerInterval) clearInterval(timerInterval);
+  const timerEl = document.getElementById('q-timer');
+  if (timerEl) timerEl.textContent = '⏱️ 0.0 שנ\'';
+  timerInterval = setInterval(() => {
+    if (revealed) {
+      clearInterval(timerInterval);
+      return;
+    }
+    const elapsed = ((Date.now() - questionStartTime) / 1000).toFixed(1);
+    if (timerEl) timerEl.textContent = `⏱️ ${elapsed} שנ'`;
+  }, 100);
+}
+
+function calculateSpeedScore(elapsedSec) {
+  const maxWindow = 20.0;
+  const clamped = Math.min(Math.max(elapsedSec, 0), maxWindow);
+  const speedBonus = Math.round(500 * (1 - clamped / maxWindow));
+  return 500 + speedBonus;
+}
+
+function startSolo() {
+  isSolo = true;
+  isHost = true;
+  currentQ = 0;
+  revealed = false;
+  mySelectedOption = null;
+  scores = { 'שחקן/ית דמו': 0 };
+  roundPoints = {};
+  showScreen('screen-game');
+  document.getElementById('host-controls').classList.remove('hidden');
+  document.getElementById('live-scoreboard').classList.remove('hidden');
+  startQuestionTimer();
+  renderQuestion();
+  renderScoreboard('scoreboard-rows');
+}
+
+function connectMqttWithFallback(brokerIdx, onConnected, onAllFailed) {
+  if (typeof mqtt === 'undefined') {
+    onAllFailed('ספריית התקשורת נחסמה על ידי הדפדפן או סינון הרשת. נסי לכבות Wi-Fi ולעבור לאינטרנט סלולרי, או להשתמש במצב דמו אינטראקטיבי.');
+    return;
+  }
+  if (brokerIdx >= BROKERS.length) {
+    onAllFailed('לא הצלחנו להתחבר לשרת המשחק (ייתכן שיש חסימת פורטים ברשת הביתית). נסי להתחבר דרך נקודה חמה מהנייד.');
+    return;
+  }
+  const url = BROKERS[brokerIdx];
+  const clientId = 'gutman_' + Math.random().toString(16).slice(2, 10);
+  let connected = false;
+
+  const c = mqtt.connect(url, {
+    clientId,
+    connectTimeout: 5000,
+    reconnectPeriod: 2000,
+    clean: true
+  });
+
+  const timeoutGuard = setTimeout(() => {
+    if (!connected) {
+      try { c.end(true); } catch (e) {}
+      connectMqttWithFallback(brokerIdx + 1, onConnected, onAllFailed);
+    }
+  }, 5500);
+
+  c.on('connect', () => {
+    if (connected) return;
+    connected = true;
+    clearTimeout(timeoutGuard);
+    client = c;
+    onConnected(c);
+  });
+
+  c.on('error', () => {
+    if (!connected) {
+      clearTimeout(timeoutGuard);
+      try { c.end(true); } catch (e) {}
+      connectMqttWithFallback(brokerIdx + 1, onConnected, onAllFailed);
+    }
+  });
+}
+
+function startHost() {
+  const statusEl = document.getElementById('home-status');
+  statusEl.style.color = 'var(--blue-accent)';
+  statusEl.textContent = '⏳ מתחבר לשרת ופותח חדר משחק...';
+
+  isHost = true;
+  isSolo = false;
+  roomCode = Math.floor(1000 + Math.random() * 9000).toString();
+  topicPrefix = 'gutman-hanukkah-2026/' + roomCode;
+
+  connectMqttWithFallback(0, (c) => {
+    c.subscribe(topicPrefix + '/in', { qos: 1 });
+    c.on('message', (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        handleHostData(data);
+      } catch (e) {}
+    });
+
+    document.getElementById('display-room-code').textContent = roomCode;
+    statusEl.textContent = '';
+    showScreen('screen-lobby');
+    broadcastState('lobby');
+  }, (errMsg) => {
+    statusEl.style.color = '#f87171';
+    statusEl.textContent = '❌ ' + errMsg;
+  });
+}
+
+function handleHostData(data) {
+  if (data.type === 'join') {
+    const pName = (data.name || '').trim() || 'אורח/ת';
+    if (!(pName in scores)) scores[pName] = 0;
+    updateLobbyPlayers();
+    broadcastState('lobby');
+  } else if (data.type === 'answer') {
+    if (!revealed && !(data.name in playerAnswers)) {
+      const elapsedSec = (Date.now() - questionStartTime) / 1000;
+      playerAnswers[data.name] = { option: data.option, timeSec: elapsedSec };
+      if (data.option === QUESTIONS[currentQ].ans) {
+        const pts = calculateSpeedScore(elapsedSec);
+        roundPoints[data.name] = pts;
+        scores[data.name] = (scores[data.name] || 0) + pts;
+      } else {
+        roundPoints[data.name] = 0;
+      }
+      updateAnswerStatus();
+      broadcastState('game');
+    }
+  }
+}
+
+function updateLobbyPlayers() {
+  const names = Object.keys(scores);
+  document.getElementById('player-count').textContent = names.length;
+  const container = document.getElementById('lobby-players');
+  container.innerHTML = names.map(n => `<div class="player-chip">👤 ${escapeHtml(n)}</div>`).join('');
+}
+
+function broadcastState(screen = 'game') {
+  if (!client || !client.connected) return;
+  const payload = JSON.stringify({
+    type: 'state',
+    screen,
+    currentQ,
+    revealed,
+    scores,
+    roundPoints: revealed ? roundPoints : {},
+    answeredCount: Object.keys(playerAnswers).length,
+    totalPlayers: Object.keys(scores).length
+  });
+  client.publish(topicPrefix + '/out', payload, { qos: 1, retain: true });
+}
+
+function hostStartGame() {
+  currentQ = 0;
+  revealed = false;
+  playerAnswers = {};
+  roundPoints = {};
+  showScreen('screen-game');
+  document.getElementById('host-controls').classList.remove('hidden');
+  document.getElementById('live-scoreboard').classList.remove('hidden');
+  startQuestionTimer();
+  renderQuestion();
+  renderScoreboard('scoreboard-rows');
+  broadcastState('game');
+}
+
+function joinRoom() {
+  myName = document.getElementById('player-name').value.trim();
+  const code = document.getElementById('join-code').value.trim();
+  const statusEl = document.getElementById('home-status');
+
+  if (!myName || !code) {
+    statusEl.style.color = '#f87171';
+    statusEl.textContent = 'נא להזין שם וקוד חדר בן 4 ספרות!';
+    return;
+  }
+
+  statusEl.style.color = 'var(--blue-accent)';
+  statusEl.textContent = '⏳ מתחבר לחדר ' + code + '...';
+  isHost = false;
+  isSolo = false;
+  roomCode = code;
+  topicPrefix = 'gutman-hanukkah-2026/' + roomCode;
+
+  connectMqttWithFallback(0, (c) => {
+    c.subscribe(topicPrefix + '/out', { qos: 1 });
+    c.on('message', (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        if (data.type === 'state') {
+          handlePlayerState(data);
+        }
+      } catch (e) {}
+    });
+
+    c.publish(topicPrefix + '/in', JSON.stringify({ type: 'join', name: myName }), { qos: 1 });
+    document.getElementById('display-room-code').textContent = code;
+    document.getElementById('host-start-wrap').classList.add('hidden');
+    document.getElementById('player-wait-msg').classList.remove('hidden');
+    statusEl.textContent = '';
+    showScreen('screen-lobby');
+  }, (errMsg) => {
+    statusEl.style.color = '#f87171';
+    statusEl.textContent = '❌ ' + errMsg;
+  });
+}
+
+function handlePlayerState(state) {
+  scores = state.scores || {};
+  roundPoints = state.roundPoints || {};
+  if (state.screen === 'lobby') {
+    updateLobbyPlayers();
+    return;
+  }
+  if (state.screen === 'end') {
+    if (timerInterval) clearInterval(timerInterval);
+    showScreen('screen-end');
+    renderScoreboard('final-scoreboard');
+    return;
+  }
+  showScreen('screen-game');
+  document.getElementById('live-scoreboard').classList.remove('hidden');
+  if (currentQ !== state.currentQ) {
+    currentQ = state.currentQ;
+    mySelectedOption = null;
+    startQuestionTimer();
+  } else if (!timerInterval && !state.revealed) {
+    startQuestionTimer();
+  }
+  revealed = state.revealed;
+  renderQuestion();
+  renderScoreboard('scoreboard-rows');
+  if (revealed && myName in roundPoints) {
+    const earned = roundPoints[myName];
+    document.getElementById('answer-status').textContent =
+      earned > 0 ? `🎉 כל הכבוד! צברת +${earned} נק' על מהירות ודיוק!` : `😅 לא נורא, 0 נק' בסיבוב הזה`;
+  } else {
+    document.getElementById('answer-status').textContent =
+      `ענו עד כה: ${state.answeredCount} מתוך ${state.totalPlayers} משתתפים`;
+  }
+}
+
+function renderQuestion() {
+  const qObj = QUESTIONS[currentQ];
+  document.getElementById('q-progress').textContent = `שאלה ${currentQ + 1} מתוך ${QUESTIONS.length}`;
+  document.getElementById('q-category').textContent = qObj.cat;
+  document.getElementById('q-text').textContent = qObj.q;
+
+  const letters = ['א', 'ב', 'ג', 'ד'];
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+
+  qObj.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    if (mySelectedOption === idx) btn.classList.add('selected');
+    if (revealed) {
+      if (idx === qObj.ans) btn.classList.add('correct');
+      else btn.classList.add('wrong');
+    }
+    btn.disabled = revealed || (!isHost && mySelectedOption !== null);
+    btn.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${escapeHtml(opt)}</span>`;
+    btn.onclick = () => selectOption(idx);
+    container.appendChild(btn);
+  });
+
+  const factBox = document.getElementById('fun-fact');
+  if (revealed) {
+    factBox.innerHTML = `<strong>💡 הידעתם?</strong> ${escapeHtml(qObj.fact)}`;
+    factBox.classList.remove('hidden');
+  } else {
+    factBox.classList.add('hidden');
+  }
+
+  if (isHost && !isSolo) {
+    updateAnswerStatus();
+  }
+}
+
+function selectOption(idx) {
+  if (revealed) return;
+  if (isSolo) {
+    const elapsedSec = (Date.now() - questionStartTime) / 1000;
+    mySelectedOption = idx;
+    revealed = true;
+    const pts = (idx === QUESTIONS[currentQ].ans) ? calculateSpeedScore(elapsedSec) : 0;
+    roundPoints['שחקן/ית דמו'] = pts;
+    scores['שחקן/ית דמו'] = (scores['שחקן/ית דמו'] || 0) + pts;
+    document.getElementById('answer-status').textContent =
+      pts > 0 ? `⚡ ענית תוך ${elapsedSec.toFixed(1)} שניות וקיבלת +${pts} נק'!` : `❌ תשובה שגויה (0 נק')`;
+    renderQuestion();
+    renderScoreboard('scoreboard-rows');
+    return;
+  }
+  if (!isHost && mySelectedOption === null) {
+    mySelectedOption = idx;
+    const elapsedSec = ((Date.now() - questionStartTime) / 1000).toFixed(1);
+    if (client && client.connected) {
+      client.publish(topicPrefix + '/in', JSON.stringify({ type: 'answer', name: myName, option: idx }), { qos: 1 });
+    }
+    document.getElementById('answer-status').textContent = `✅ תשובתך נקלטה תוך ${elapsedSec} שניות! ממתינים לחשיפה...`;
+    renderQuestion();
+  }
+}
+
+function updateAnswerStatus() {
+  const total = Object.keys(scores).length;
+  const answered = Object.keys(playerAnswers).length;
+  document.getElementById('answer-status').textContent = `ענו עד כה: ${answered} מתוך ${total} משתתפים`;
+}
+
+function revealAnswer() {
+  revealed = true;
+  if (timerInterval) clearInterval(timerInterval);
+  renderQuestion();
+  if (!isSolo) {
+    renderScoreboard('scoreboard-rows');
+    broadcastState('game');
+  }
+}
+
+function nextQuestion() {
+  if (currentQ + 1 < QUESTIONS.length) {
+    currentQ++;
+    revealed = false;
+    playerAnswers = {};
+    roundPoints = {};
+    mySelectedOption = null;
+    startQuestionTimer();
+    renderQuestion();
+    if (!isSolo) {
+      renderScoreboard('scoreboard-rows');
+      broadcastState('game');
+    }
+  } else {
+    if (timerInterval) clearInterval(timerInterval);
+    showScreen('screen-end');
+    if (!isSolo) {
+      roundPoints = {};
+      renderScoreboard('final-scoreboard');
+      broadcastState('end');
+    } else {
+      renderScoreboard('final-scoreboard');
+    }
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    revealed = false;
+    playerAnswers = {};
+    roundPoints = {};
+    mySelectedOption = null;
+    startQuestionTimer();
+    renderQuestion();
+    if (!isSolo) {
+      renderScoreboard('scoreboard-rows');
+      broadcastState('game');
+    }
+  }
+}
+
+function renderScoreboard(targetId) {
+  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const el = document.getElementById(targetId);
+  if (sorted.length === 0) {
+    el.innerHTML = '<p style="color:var(--text-muted);">עדיין אין ניקוד</p>';
+    return;
+  }
+  el.innerHTML = sorted.map(([name, sc], i) => {
+    const bonus = (revealed && roundPoints[name] > 0) ? ` <span style="color:var(--green); font-size:0.9rem;">(+${roundPoints[name]})</span>` : '';
+    return `
+      <div class="score-row ${i === 0 ? 'top1' : ''}">
+        <span>${i === 0 ? '👑 ' : (i + 1) + '. '}${escapeHtml(name)}</span>
+        <span>${sc} נק'${bonus}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+</script>
+</body>
+</html>
